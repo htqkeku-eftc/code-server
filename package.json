@@ -23,6 +23,8 @@
     "test:native": "./ci/dev/test-native.sh",
     "test:scripts": "./ci/dev/test-scripts.sh",
     "package": "./ci/build/build-packages.sh",
+    "start": "node out/node/entry.js",
+    "start:prod": "HOME=/tmp/code-server XDG_CONFIG_HOME=/tmp/code-server/config XDG_DATA_HOME=/tmp/code-server/data XDG_CACHE_HOME=/tmp/code-server/cache XDG_STATE_HOME=/tmp/code-server/state XDG_RUNTIME_DIR=/tmp/code-server/runtime node out/node/entry.js",
     "prettier": "prettier --write --log-level=warn --cache .",
     "preinstall": "node ./ci/dev/preinstall.js",
     "postinstall": "./ci/dev/postinstall.sh",

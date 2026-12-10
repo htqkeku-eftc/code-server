@@ -6,6 +6,7 @@ import * as http from "http"
 import * as net from "net"
 import * as os from "os"
 import * as path from "path"
+import { HttpCode } from "../../common/http"
 import { logError } from "../../common/util"
 import { CodeArgs, toCodeArgs } from "../cli"
 import { isDevMode, vsRootPath } from "../constants"
@@ -88,7 +89,7 @@ let vscodeServer: IVSCodeServerAPI | undefined
  */
 export const ensureVSCodeLoaded = async (
   req: express.Request,
-  _: express.Response,
+  res: express.Response,
   next: express.NextFunction,
 ): Promise<void> => {
   if (vscodeServer) {
@@ -102,6 +103,33 @@ export const ensureVSCodeLoaded = async (
   } catch (error) {
     vscodeServerPromise = undefined // Unset so we can try again.
     logError(logger, "CodeServerRouteWrapper", error)
+    // The bundled VS Code build lives in lib/vscode, a git submodule, so it is
+    // not part of every checkout or deployment (for example one that installs
+    // and builds without fetching submodules).  When the submodule is missing
+    // entirely, respond with a clear page instead of a server error, so the
+    // server itself stays reachable.
+    if (!(await isFile(path.join(vsRootPath, "package.json")))) {
+      res
+        .status(HttpCode.Ok)
+        .type("html")
+        .send(
+          `<!DOCTYPE html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>code-server</title></head>
+  <body style="font-family: sans-serif; margin: 4rem auto; max-width: 40rem;">
+    <h1>code-server is running</h1>
+    <p>
+      The bundled VS Code server was not found in this deployment
+      (<code>${vsRootPath}</code>).  The VS Code web UI requires
+      <code>lib/vscode</code>, which is a git submodule and must be fetched and
+      built alongside code-server.
+    </p>
+    <p>The login page is still available at <a href="/login">/login</a>.</p>
+  </body>
+</html>`,
+        )
+      return
+    }
     if (isDevMode) {
       return next(
         new Error(
