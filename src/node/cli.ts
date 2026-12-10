@@ -774,6 +774,12 @@ export function bindAddrFromArgs(addr: Addr, args: UserProvidedArgs): Addr {
 
   if (process.env.PORT) {
     addr.port = parseInt(process.env.PORT, 10)
+    // Hosted platforms that inject PORT expect the server to be reachable from
+    // the outside, so listen on all interfaces unless the user explicitly
+    // chose a host or a bind address.
+    if (!process.env.CODE_SERVER_HOST && !args.host && !args["bind-addr"]) {
+      addr.host = "0.0.0.0"
+    }
   }
   if (args.port !== undefined) {
     addr.port = args.port
